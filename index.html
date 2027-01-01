@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Bingo Admin</title><style>
+body{font-family:system-ui;max-width:850px;margin:28px auto;padding:0 14px;background:#f3f5fa;color:#172033}
+main{background:white;padding:22px;border-radius:15px;box-shadow:0 4px 20px #0001}
+input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccd2df;margin:5px}
+button{background:#244078;color:white;border:0}pre,.box{background:#f1f4f9;padding:13px;border-radius:9px;white-space:pre-wrap}
+.small{color:#566176}
+</style></head><body><main><h1>🎟 Free Bingo Admin</h1>
+<p class="small">Free play only. Points are virtual, non-redeemable and have no cash value.</p>
+<input id="key" type="password" placeholder="Dashboard key"><button onclick="refresh()">Connect / Refresh</button>
+<div id="summary" class="box">Enter dashboard key.</div>
+<h2>Game controls</h2><button onclick="act('create')">Create game</button><button onclick="act('start')">Start</button>
+<button onclick="act('draw')">Draw number</button><button onclick="act('end')">End game</button>
+<div id="result" class="box">No action yet.</div><h2>Public game status</h2><div id="public" class="box">Not loaded.</div>
+</main><script>
+const headers=()=>({'Content-Type':'application/json','X-Dashboard-Key':document.getElementById('key').value});
+async function req(url,method='GET',body=null){let r=await fetch(url,{method,headers:headers(),body:body?JSON.stringify(body):null});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+async function refresh(){try{let d=await req('/api/admin/summary');let g=d.latest_game;document.getElementById('summary').textContent=
+`Registered players: ${d.players}\nLatest game: ${g?`#${g.id} — ${g.status}`:'None'}\n\nRecent verified winners:\n`+
+(d.winners.length?d.winners.map(w=>`${w.first_name||w.username||w.telegram_id} (ID ${w.telegram_id})`).join('\n'):'None yet')+
+`\n\nTop points:\n`+(d.leaderboard.length?d.leaderboard.map((p,i)=>`${i+1}. ${p.first_name||p.username||'Player'} — ${p.points} pts`).join('\n'):'None');await publicStatus();}
+catch(e){document.getElementById('summary').textContent=e.message;}}
+async function act(action){try{let d=await req('/api/admin/game','POST',{action});document.getElementById('result').textContent=d.number?`Number drawn: ${d.number}`:(d.game_id?`Created game #${d.game_id}`:'Action completed.');await refresh();}catch(e){document.getElementById('result').textContent=e.message;}}
+async function publicStatus(){let d=await fetch('/api/status').then(r=>r.json());document.getElementById('public').textContent=JSON.stringify(d,null,2);}
+</script></body></html>
